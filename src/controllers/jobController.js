@@ -24,8 +24,8 @@ export const getAllJobs = async (req, res) => {
   const currentUserId = req.user?._id
 
   const filter = currentUserId
-    ? { employerId: { $ne: currentUserId } }
-    : {}
+  ? { userId: { $ne: currentUserId } }
+  : {}
 
   const [totalJobs, jobs] = await Promise.all([
     Job.countDocuments(filter),
