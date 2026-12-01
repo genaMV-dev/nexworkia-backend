@@ -2,8 +2,6 @@ import 'dotenv/config';
 import dns from 'node:dns';
 dns.setDefaultResultOrder('ipv4first');
 import express from 'express';
-// import swaggerUi from 'swagger-ui-express';
-// import swaggerDocument from './swagger.json' with { type: 'json' };
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { logger } from './middleware/logger.js';
