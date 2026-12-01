@@ -21,7 +21,7 @@ const app = express();
 
 app.use(
   cors({
-    origin: ['http://localhost:5173', 'https://nexworkia.vercel.app/'],
+    origin: ['http://localhost:5173', 'https://nexworkia.vercel.app'],
     credentials: true,
   })
 );
