@@ -1,0 +1,1489 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Nexworkia API",
+    "version": "1.0.0",
+    "description": "Nexworkia platform API documentation. Protected routes use the HTTP-only cookies issued during sign-in or registration."
+  },
+  "servers": [
+    {
+      "url": "https://nexworkia-backend.onrender.com",
+      "description": "Production"
+    },
+    {
+      "url": "http://localhost:3000",
+      "description": "Local development"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Registration, sign-in, and session management"
+    },
+    {
+      "name": "Jobs",
+      "description": "Browse and manage job listings"
+    },
+    {
+      "name": "Users",
+      "description": "User profiles"
+    }
+  ],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Register a user",
+        "description": "Creates an employee or employer account and sets session cookies.",
+        "operationId": "registerUser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              },
+              "examples": {
+                "employee": {
+                  "summary": "Employee registration",
+                  "value": {
+                    "firstname": "Olena",
+                    "lastname": "Kovalenko",
+                    "email": "olena@example.com",
+                    "password": "securePassword123",
+                    "role": "employee"
+                  }
+                },
+                "employer": {
+                  "summary": "Employer registration",
+                  "value": {
+                    "firstname": "Andrii",
+                    "lastname": "Melnyk",
+                    "email": "andrii@example.com",
+                    "password": "securePassword123",
+                    "role": "employer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The account was created and session cookies were set.",
+            "headers": {
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Employee" },
+                    { "$ref": "#/components/schemas/Employer" }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Sign in",
+        "description": "Validates credentials, creates a new session, and sets cookies. The JSON response also includes the tokens and session ID.",
+        "operationId": "loginUser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "example": {
+                "email": "olena@example.com",
+                "password": "securePassword123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sign-in succeeded and session cookies were set.",
+            "headers": {
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "description": "The email address or password is incorrect.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "message": "Invalid credentials"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Sign out",
+        "description": "Deletes the current session if the sessionId cookie is provided and clears the authentication cookies.",
+        "operationId": "logoutUser",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionIdCookie"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The session was ended. The response has no body.",
+            "headers": {
+              "Set-Cookie": {
+                "$ref": "#/components/headers/ClearedCookies"
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Refresh the session",
+        "description": "Validates the refreshToken and sessionId cookies, creates a new session, and updates the cookies.",
+        "operationId": "refreshUserSession",
+        "security": [
+          {
+            "sessionIdCookie": [],
+            "refreshTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The session was refreshed.",
+            "headers": {
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                },
+                "example": {
+                  "message": "Refresh success!"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Required cookies are missing, the session was not found, or the session has expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "missingTokens": {
+                    "value": { "message": "Missing tokens" }
+                  },
+                  "noSession": {
+                    "value": { "message": "No session" }
+                  },
+                  "expired": {
+                    "value": { "message": "Session expired" }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/jobs": {
+      "get": {
+        "tags": ["Jobs"],
+        "summary": "List job openings",
+        "description": "Returns paginated job openings. When a user is authenticated, their own openings are excluded from the list.",
+        "operationId": "getAllJobs",
+        "security": [
+          {},
+          {
+            "sessionIdCookie": [],
+            "accessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/JobsPerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of job openings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Jobs"],
+        "summary": "Create a job opening",
+        "description": "Available only to users with the employer role. Note: the current Job model requires userId, but the controller provides employerId; this mismatch may cause the request to fail with a 500 error.",
+        "operationId": "createJob",
+        "security": [
+          {
+            "sessionIdCookie": [],
+            "accessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobRequest"
+              },
+              "example": {
+                "position": "Backend Developer",
+                "description": "Develop and maintain server-side services.",
+                "experience": 3,
+                "industry": "it",
+                "workFormat": "hybrid",
+                "skills": ["Node.js", "MongoDB"],
+                "requirements": ["Experience working with REST APIs"],
+                "specializedEducation": false,
+                "salary": 3500,
+                "company": "Nexworkia",
+                "companyDescription": "A job-search platform.",
+                "author": "Olena Kovalenko"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The job opening was created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/jobs/my": {
+      "get": {
+        "tags": ["Jobs"],
+        "summary": "List your job openings",
+        "description": "Returns the current employer's job openings as a paginated list.",
+        "operationId": "getMyJobs",
+        "security": [
+          {
+            "sessionIdCookie": [],
+            "accessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/JobsPerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the employer's job openings.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/jobs/{jobId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/JobId"
+        }
+      ],
+      "get": {
+        "tags": ["Jobs"],
+        "summary": "Get a job opening by ID",
+        "operationId": "getJobById",
+        "responses": {
+          "200": {
+            "description": "The job opening was found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Jobs"],
+        "summary": "Update your job opening",
+        "description": "Available only to the employer who created the job opening. Provide one or more fields to update.",
+        "operationId": "updateJob",
+        "security": [
+          {
+            "sessionIdCookie": [],
+            "accessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateJobRequest"
+              },
+              "example": {
+                "salary": 4000,
+                "workFormat": "remote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The job opening was updated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Jobs"],
+        "summary": "Delete your job opening",
+        "description": "Available only to the employer who created the job opening.",
+        "operationId": "deleteJobById",
+        "security": [
+          {
+            "sessionIdCookie": [],
+            "accessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job opening was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                },
+                "example": {
+                  "message": "Job deleted successfully"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "List employees",
+        "description": "Returns paginated employee profiles. Available only to employers; email addresses, passwords, and the internal document version are not returned.",
+        "operationId": "getUsers",
+        "security": [
+          {
+            "sessionIdCookie": [],
+            "accessTokenCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Page"
+          },
+          {
+            "$ref": "#/components/parameters/UsersPerPage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of employee profiles.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Get your profile",
+        "operationId": "getCurrentUser",
+        "security": [
+          {
+            "sessionIdCookie": [],
+            "accessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The current user's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Users"],
+        "summary": "Update your profile",
+        "description": "Available fields depend on the user's role. At least one field must be provided; unknown fields are rejected.",
+        "operationId": "updateCurrentUser",
+        "security": [
+          {
+            "sessionIdCookie": [],
+            "accessTokenCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  { "$ref": "#/components/schemas/UpdateEmployeeRequest" },
+                  { "$ref": "#/components/schemas/UpdateEmployerRequest" }
+                ]
+              },
+              "examples": {
+                "employee": {
+                  "summary": "Update an employee profile",
+                  "value": {
+                    "position": "Backend Developer",
+                    "skills": ["Node.js", "MongoDB"],
+                    "workFormat": "remote"
+                  }
+                },
+                "employer": {
+                  "summary": "Update an employer profile",
+                  "value": {
+                    "companyName": "Nexworkia",
+                    "companyDescription": "A job-search platform."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The profile was updated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/users/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/UserId"
+        }
+      ],
+      "get": {
+        "tags": ["Users"],
+        "summary": "Get an employee profile by ID",
+        "description": "Available only to employers. Returns public profile fields without the email address or password.",
+        "operationId": "getUserById",
+        "security": [
+          {
+            "sessionIdCookie": [],
+            "accessTokenCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The employee's profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicUserResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionIdCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sessionId",
+        "description": "HTTP-only sessionId cookie, set after registration or sign-in."
+      },
+      "accessTokenCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "accessToken",
+        "description": "HTTP-only accessToken cookie required for protected routes."
+      },
+      "refreshTokenCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "refreshToken",
+        "description": "HTTP-only refreshToken cookie used to refresh the session."
+      }
+    },
+    "parameters": {
+      "Page": {
+        "name": "page",
+        "in": "query",
+        "description": "Page number, starting at 1.",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        }
+      },
+      "JobsPerPage": {
+        "name": "perPage",
+        "in": "query",
+        "description": "Number of job openings per page.",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10
+        }
+      },
+      "UsersPerPage": {
+        "name": "perPage",
+        "in": "query",
+        "description": "Number of users per page.",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 12
+        }
+      },
+      "JobId": {
+        "name": "jobId",
+        "in": "path",
+        "description": "MongoDB ObjectId of the job opening.",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{24}$",
+          "example": "665f1a4d8c3b2a1e9f123456"
+        }
+      },
+      "UserId": {
+        "name": "id",
+        "in": "path",
+        "description": "MongoDB ObjectId of the employee.",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{24}$",
+          "example": "665f1a4d8c3b2a1e9f123456"
+        }
+      },
+      "SessionIdCookie": {
+        "name": "sessionId",
+        "in": "cookie",
+        "description": "Session ID; the cookie is set by the server.",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "headers": {
+      "SetCookie": {
+        "description": "The server sets the HTTP-only accessToken, refreshToken, and sessionId cookies with the Secure and SameSite=None attributes.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ClearedCookies": {
+        "description": "The server clears the accessToken, refreshToken, and sessionId cookies.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid request data or parameters.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "oneOf": [
+                { "$ref": "#/components/schemas/Error" },
+                { "$ref": "#/components/schemas/ValidationError" }
+              ]
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Authentication cookies are missing or invalid.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "message": "Missing session credentials"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Insufficient permissions to perform this operation.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "message": "Access denied"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "The resource was not found.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "message": "Not found"
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "An internal server error occurred.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "message": "Internal server error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Resource not found"
+          }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "example": 400
+          },
+          "error": {
+            "type": "string",
+            "example": "Bad Request"
+          },
+          "message": {
+            "type": "string",
+            "example": "Validation failed"
+          },
+          "validation": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "MessageResponse": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["firstname", "lastname", "email", "password", "role"],
+        "properties": {
+          "firstname": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32
+          },
+          "lastname": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 64
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 64
+          },
+          "role": {
+            "type": "string",
+            "enum": ["employee", "employer"]
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email", "password"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 64
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "maxLength": 64
+          }
+        }
+      },
+      "UserBase": {
+        "type": "object",
+        "required": ["_id", "firstname", "lastname", "email", "role"],
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "665f1a4d8c3b2a1e9f123456"
+          },
+          "firstname": {
+            "type": "string"
+          },
+          "lastname": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["employee", "employer"]
+          },
+          "location": {
+            "type": "string"
+          },
+          "industry": {
+            "$ref": "#/components/schemas/Industry"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "__v": {
+            "type": "integer"
+          }
+        }
+      },
+      "Employee": {
+        "allOf": [
+          { "$ref": "#/components/schemas/UserBase" },
+          {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": ["employee"]
+              },
+              "skills": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "languages": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "experience": {
+                "type": "number",
+                "minimum": 0
+              },
+              "education": {
+                "type": "string"
+              },
+              "resume": {
+                "type": "string",
+                "format": "uri",
+                "nullable": true
+              },
+              "expectedSalary": {
+                "type": "number",
+                "minimum": 0
+              },
+              "position": {
+                "type": "string"
+              },
+              "workFormat": {
+                "$ref": "#/components/schemas/WorkFormat"
+              }
+            }
+          }
+        ]
+      },
+      "Employer": {
+        "allOf": [
+          { "$ref": "#/components/schemas/UserBase" },
+          {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": ["employer"]
+              },
+              "companyName": {
+                "type": "string"
+              },
+              "companyDescription": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "PublicEmployee": {
+        "type": "object",
+        "required": ["_id", "firstname", "lastname", "role"],
+        "properties": {
+          "_id": {
+            "type": "string"
+          },
+          "firstname": {
+            "type": "string"
+          },
+          "lastname": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["employee"]
+          },
+          "location": {
+            "type": "string"
+          },
+          "industry": {
+            "$ref": "#/components/schemas/Industry"
+          },
+          "skills": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "languages": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "experience": {
+            "type": "number"
+          },
+          "education": {
+            "type": "string"
+          },
+          "resume": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "expectedSalary": {
+            "type": "number"
+          },
+          "position": {
+            "type": "string"
+          },
+          "workFormat": {
+            "$ref": "#/components/schemas/WorkFormat"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CurrentUserResponse": {
+        "type": "object",
+        "required": ["user"],
+        "properties": {
+          "user": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/Employee" },
+              { "$ref": "#/components/schemas/Employer" }
+            ]
+          }
+        }
+      },
+      "PublicUserResponse": {
+        "type": "object",
+        "required": ["user"],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/PublicEmployee"
+          }
+        }
+      },
+      "LoginResponse": {
+        "oneOf": [
+          { "$ref": "#/components/schemas/EmployeeLoginResponse" },
+          { "$ref": "#/components/schemas/EmployerLoginResponse" }
+        ]
+      },
+      "EmployeeLoginResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Employee" },
+          { "$ref": "#/components/schemas/LoginTokens" }
+        ]
+      },
+      "EmployerLoginResponse": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Employer" },
+          { "$ref": "#/components/schemas/LoginTokens" }
+        ]
+      },
+      "LoginTokens": {
+        "type": "object",
+        "required": ["accessToken", "refreshToken", "sessionId"],
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        }
+      },
+      "Job": {
+        "type": "object",
+        "required": [
+          "_id",
+          "position",
+          "description",
+          "experience",
+          "industry",
+          "workFormat",
+          "skills",
+          "requirements",
+          "specializedEducation",
+          "salary",
+          "company",
+          "companyDescription",
+          "userId",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "_id": {
+            "type": "string"
+          },
+          "position": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "experience": {
+            "type": "number",
+            "minimum": 0
+          },
+          "industry": {
+            "$ref": "#/components/schemas/Industry"
+          },
+          "workFormat": {
+            "$ref": "#/components/schemas/WorkFormat"
+          },
+          "skills": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "requirements": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "specializedEducation": {
+            "type": "boolean"
+          },
+          "salary": {
+            "type": "number",
+            "minimum": 0
+          },
+          "company": {
+            "type": "string"
+          },
+          "companyDescription": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "description": "ID of the user associated with the job opening."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "__v": {
+            "type": "integer"
+          }
+        }
+      },
+      "CreateJobRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "position",
+          "description",
+          "experience",
+          "industry",
+          "workFormat",
+          "skills",
+          "requirements",
+          "specializedEducation",
+          "salary",
+          "company",
+          "companyDescription",
+          "author"
+        ],
+        "properties": {
+          "position": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "experience": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "industry": {
+            "$ref": "#/components/schemas/Industry"
+          },
+          "workFormat": {
+            "$ref": "#/components/schemas/WorkFormat"
+          },
+          "skills": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "requirements": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "specializedEducation": {
+            "type": "boolean"
+          },
+          "salary": {
+            "type": "number",
+            "minimum": 0
+          },
+          "company": {
+            "type": "string"
+          },
+          "companyDescription": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateJobRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "position": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "experience": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "industry": {
+            "$ref": "#/components/schemas/Industry"
+          },
+          "workFormat": {
+            "$ref": "#/components/schemas/WorkFormat"
+          },
+          "skills": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "requirements": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "specializedEducation": {
+            "type": "boolean"
+          },
+          "salary": {
+            "type": "number",
+            "minimum": 0
+          },
+          "company": {
+            "type": "string"
+          },
+          "companyDescription": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          }
+        }
+      },
+      "JobPage": {
+        "type": "object",
+        "required": ["page", "perPage", "totalJobs", "totalPages", "jobs"],
+        "properties": {
+          "page": { "type": "integer" },
+          "perPage": { "type": "integer" },
+          "totalJobs": { "type": "integer" },
+          "totalPages": { "type": "integer" },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            }
+          }
+        }
+      },
+      "UserPage": {
+        "type": "object",
+        "required": ["page", "perPage", "totalUsers", "totalPages", "users"],
+        "properties": {
+          "page": { "type": "integer" },
+          "perPage": { "type": "integer" },
+          "totalUsers": { "type": "integer" },
+          "totalPages": { "type": "integer" },
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicEmployee"
+            }
+          }
+        }
+      },
+      "UpdateEmployeeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "firstname": { "type": "string", "minLength": 2, "maxLength": 32 },
+          "lastname": { "type": "string", "minLength": 2, "maxLength": 32 },
+          "location": { "type": "string", "maxLength": 100 },
+          "industry": { "$ref": "#/components/schemas/Industry" },
+          "skills": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "languages": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "experience": { "type": "integer", "minimum": 0, "maximum": 60 },
+          "education": { "type": "string", "maxLength": 200 },
+          "resume": { "type": "string", "format": "uri", "nullable": true },
+          "expectedSalary": { "type": "integer", "minimum": 0 },
+          "position": { "type": "string", "maxLength": 100 },
+          "workFormat": { "$ref": "#/components/schemas/WorkFormat" }
+        }
+      },
+      "UpdateEmployerRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "firstname": { "type": "string", "minLength": 2, "maxLength": 32 },
+          "lastname": { "type": "string", "minLength": 2, "maxLength": 32 },
+          "location": { "type": "string", "maxLength": 100 },
+          "industry": { "$ref": "#/components/schemas/Industry" },
+          "companyName": { "type": "string", "maxLength": 100 },
+          "companyDescription": { "type": "string", "maxLength": 2000 },
+          "companyWebsite": { "type": "string", "format": "uri" },
+          "companySize": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "Industry": {
+        "type": "string",
+        "enum": [
+          "it",
+          "healthcare",
+          "legal",
+          "education",
+          "transportation",
+          "finance",
+          "marketing",
+          "engineering",
+          "sales",
+          "hospitality",
+          "construction"
+        ]
+      },
+      "WorkFormat": {
+        "type": "string",
+        "enum": ["remote", "hybrid", "on-site"]
+      }
+    }
+  }
+}

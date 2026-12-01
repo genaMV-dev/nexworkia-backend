@@ -14,6 +14,8 @@ import { errors } from 'celebrate';
 import authRoutes from './routes/authRoutes.js';
 import jobsRoutes from './routes/jobsRoutes.js';
 import usersRoutes from './routes/usersRoutes.js';
+import swaggerUi from 'swagger-ui-express';
+import swaggerDocument from './swagger.json' with { type: 'json' };
 
 const app = express();
 
@@ -27,7 +29,7 @@ app.use(express.json());
 app.use(logger);
 app.use(cookieParser());
 
-// app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 app.use(authRoutes);
 app.use(jobsRoutes);
