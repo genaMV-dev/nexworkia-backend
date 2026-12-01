@@ -24,8 +24,8 @@ export const getAllJobs = async (req, res) => {
   const currentUserId = req.user?._id
 
   const filter = currentUserId
-    ? { employerId: { $ne: currentUserId } }
-    : {}
+  ? { userId: { $ne: currentUserId } }
+  : {}
 
   const [totalJobs, jobs] = await Promise.all([
     Job.countDocuments(filter),
@@ -55,7 +55,7 @@ export const getMyJobs = async (req, res) => {
   )
 
   const skip = (page - 1) * perPage
-  const filter = { employerId: req.user._id }
+  const filter = { userId: req.user._id }
 
   const [totalJobs, jobs] = await Promise.all([
     Job.countDocuments(filter),
@@ -92,9 +92,9 @@ export const getJobById = async (req, res) => {
 // POST /jobs
 export const createJob = async (req, res) => {
   const job = await Job.create({
-    ...req.body,
-    employerId: req.user._id,
-  })
+  ...req.body,
+  userId: req.user._id,
+})
 
   res.status(201).json(job)
 }
@@ -105,9 +105,9 @@ export const updateJob = async (req, res) => {
 
   const updatedJob = await Job.findOneAndUpdate(
     {
-      _id: jobId,
-      employerId: req.user._id,
-    },
+  _id: jobId,
+  userId: req.user._id,
+},
     { $set: req.body },
     {
       new: true,
@@ -127,9 +127,9 @@ export const deleteJobById = async (req, res) => {
   const { jobId } = req.params
 
   const deletedJob = await Job.findOneAndDelete({
-    _id: jobId,
-    employerId: req.user._id,
-  })
+  _id: jobId,
+  userId: req.user._id,
+})
 
   if (!deletedJob) {
     throw createHttpError(404, 'Job not found')
