@@ -2,8 +2,6 @@ import 'dotenv/config';
 import dns from 'node:dns';
 dns.setDefaultResultOrder('ipv4first');
 import express from 'express';
-// import swaggerUi from 'swagger-ui-express';
-// import swaggerDocument from './swagger.json' with { type: 'json' };
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { logger } from './middleware/logger.js';
@@ -22,7 +20,7 @@ const app = express();
 
 app.use(
   cors({
-    origin: ['http://localhost:5173', 'https://nexworkia.vercel.app/'],
+    origin: ['http://localhost:5173', 'https://nexworkia.vercel.app'],
     credentials: true,
   })
 );
