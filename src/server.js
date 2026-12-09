@@ -14,6 +14,7 @@ import { errors } from 'celebrate';
 import authRoutes from './routes/authRoutes.js';
 import jobsRoutes from './routes/jobsRoutes.js';
 import usersRoutes from './routes/usersRoutes.js';
+import interactionsRoutes from './routes/interactionsRoutes.js';
 import swaggerUi from 'swagger-ui-express';
 import swaggerDocument from './swagger.json' with { type: 'json' };
 
@@ -34,6 +35,7 @@ app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 app.use(authRoutes);
 app.use(jobsRoutes);
 app.use(usersRoutes);
+app.use(interactionsRoutes);
 
 app.use(notFoundHandler);
 
