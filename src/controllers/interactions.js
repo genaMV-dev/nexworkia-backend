@@ -14,12 +14,12 @@ export const applyForJob = async (req, res, next) => {
     return next(createHttpError(404, 'Job not found'));
   }
 
-  if (!job.employerId) {
+  if (!job.userId) {
     return next(createHttpError(400, 'Job has no employer'));
   }
 
   const employer = await User.findOne({
-    _id: job.employerId,
+    _id: job.userId,
     role: 'employer',
   });
 
@@ -85,7 +85,7 @@ export const inviteToInterview = async (req, res, next) => {
   if (jobId) {
     const job = await Job.findOne({
       _id: jobId,
-      employerId: senderId,
+      userId: senderId,
     });
 
     if (!job) {
